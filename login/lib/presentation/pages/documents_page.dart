@@ -122,20 +122,45 @@ class _DocumentsPageState extends State<DocumentsPage> {
           if (docs.isEmpty) {
             return _EmptyView(onUpload: _pickAndUploadWithTitle);
           }
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final isWide = constraints.maxWidth > 600;
-              return Padding(
-                padding: const EdgeInsets.all(12),
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 900),
-                    child: _DocsList(docs: docs, isWide: isWide),
+          return Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFFFDFCFB), Color(0xFFEAF2F8)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth > 600;
+                return Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 900),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Card(
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+                                child: Icon(Icons.folder_shared_outlined, color: Theme.of(context).colorScheme.onSecondaryContainer),
+                              ),
+                              title: const Text('Tus documentos'),
+                              subtitle: Text('${docs.length} archivos guardados'),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Expanded(child: _DocsList(docs: docs, isWide: isWide)),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           );
         },
       ),
@@ -152,20 +177,51 @@ class _DocsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final fmt = DateFormat('yyyy-MM-dd HH:mm');
     return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       itemBuilder: (_, i) {
         final d = docs[i];
         return Card(
           child: ListTile(
-            leading: const Icon(Icons.picture_as_pdf, color: Colors.redAccent),
+            onTap: () => context.read<DocsCubit>().openDoc(d),
+            leading: CircleAvatar(
+              radius: 22,
+              backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+              child: const Icon(Icons.picture_as_pdf, color: Colors.white),
+            ),
             title: Text(
               d.title ?? _displayTitleFromName(d.name),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            subtitle: Text(
-              'Archivo: ${_displayFileName(d.name)}\nTítulo actualizado: ${fmt.format(_titleUpdatedAt(d.name))} • Subido: ${fmt.format(d.uploadedAt)} • Tamaño: ${(d.size / 1024).round()} KB',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Archivo: ${_displayFileName(d.name)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    Chip(
+                      avatar: const Icon(Icons.edit, size: 16),
+                      label: Text('Título: ${fmt.format(_titleUpdatedAt(d.name))}'),
+                    ),
+                    Chip(
+                      avatar: const Icon(Icons.schedule, size: 16),
+                      label: Text('Subido: ${fmt.format(d.uploadedAt)}'),
+                    ),
+                    Chip(
+                      avatar: const Icon(Icons.data_object, size: 16),
+                      label: Text('${(d.size / 1024).round()} KB'),
+                    ),
+                  ],
+                ),
+              ],
             ),
             trailing: Wrap(
               spacing: 8,
